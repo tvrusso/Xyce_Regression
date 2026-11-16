@@ -6,7 +6,6 @@ Run1Dac2ADCSystem.m
 TestNetlist1.cir
 TestNetlist2.cir
 TestNetlist3.cir
-XyceRESTTests.m	
 exclude
 tags
 options
