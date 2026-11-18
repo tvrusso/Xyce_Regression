@@ -2,4 +2,4 @@ serial, nightly
 genext
 library
 nompi
-requirestestbinary:TestGH19
+requirestestbinary

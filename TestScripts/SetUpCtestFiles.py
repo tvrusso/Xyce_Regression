@@ -247,10 +247,11 @@ def SetUpCtestFiles():
 
         outputBuf.write('    # Auto-detect Xyce-PyMi if not explicitly set\n')
         outputBuf.write('    if(NOT DEFINED Xyce_PYMI)\n')
-        outputBuf.write('      # Try to find Xyce-PyMi in the same directory as Xyce binary\n')
+        outputBuf.write('      # Look only in the same directory as the Xyce binary, since that is\n')
+        outputBuf.write('      # where the pymi test scripts look for it\n')
         outputBuf.write('      cmake_path(GET XYCE_BINARY PARENT_PATH XYCE_BINARY_DIR)\n')
         outputBuf.write('      find_program(XYCE_PYMI_BINARY NAMES Xyce-PyMi Xyce-PyMi.exe\n')
-        outputBuf.write('                   HINTS ${XYCE_BINARY_DIR} ENV XYCE_DIR ENV Xyce_DIR)\n')
+        outputBuf.write('                   HINTS ${XYCE_BINARY_DIR} NO_DEFAULT_PATH)\n')
         outputBuf.write('      if(NOT XYCE_PYMI_BINARY STREQUAL "XYCE_PYMI_BINARY-NOTFOUND")\n')
         outputBuf.write('        set(Xyce_PYMI TRUE CACHE BOOL "Xyce-PyMi binary found")\n')
         outputBuf.write('        message(STATUS "Xyce-PyMi found: ${XYCE_PYMI_BINARY}")\n')
@@ -648,6 +649,10 @@ def SetUpCtestFiles():
               if( len(testtags) > 0 ):
                 outputBuf.write('  set_property(TEST ${TestNamePrefix}%s PROPERTY LABELS \"%s\")\n' % (testName, testtags))
 
+              # disable pymi tests when Xyce-PyMi was not found at configure time
+              if (testtags.find('required:pymi') >= 0):
+                outputBuf.write('  set_property(TEST ${TestNamePrefix}%s PROPERTY DISABLED $<NOT:$<BOOL:${Xyce_PYMI}>>)\n' % (testName))
+
               # set rad/norad property and timelimit option, if given, as TIMEOUT for ctest
               if (radBool):
                 outputBuf.write('  set_tests_properties(${TestNamePrefix}%s PROPERTIES WILL_FAIL $<IF:$<BOOL:${Xyce_RAD_MODELS}>,FALSE,TRUE>)\n' % testName)
@@ -671,6 +676,10 @@ def SetUpCtestFiles():
               if( len(testtags) > 0 ):
                 outputBuf.write('  set_property(TEST ${TestNamePrefix}%s PROPERTY LABELS \"%s\")\n' % (testName, testtags))
                 
+              # disable pymi tests when Xyce-PyMi was not found at configure time
+              if (testtags.find('required:pymi') >= 0):
+                outputBuf.write('  set_property(TEST ${TestNamePrefix}%s PROPERTY DISABLED $<NOT:$<BOOL:${Xyce_PYMI}>>)\n' % (testName))
+
               # set rad/norad property and timelimit option, if given, as TIMEOUT for ctest
               if (radBool):
                 outputBuf.write('  set_tests_properties(${TestNamePrefix}%s PROPERTIES WILL_FAIL $<IF:$<BOOL:${Xyce_RAD_MODELS}>,FALSE,TRUE>)\n' % testName)
@@ -903,17 +912,7 @@ def setConstraintsBasedOnTags( inputTags ):
     if aTag in tagToCacheDict:
       serialConditional = serialConditional + " AND " + tagToCacheDict[aTag]
       parallelConditional = parallelConditional + " AND " + tagToCacheDict[aTag]
-    else:
-      # 'requirestestbinary:<TargetName>' gates the test on an optional CMake
-      # target existing (e.g. a supporting test-harness binary), via the
-      # $<TARGET_EXISTS:...> generator expression.  The plain 'requirestestbinary'
-      # tag (no target name) remains a label-only no-op for backwards compatibility.
-      targetMatch = re.match(r'^requirestestbinary:(\w+)$', aTag)
-      if targetMatch:
-        targetExistsCond = "$<TARGET_EXISTS:" + targetMatch.group(1) + ">"
-        serialConditional = serialConditional + " AND " + targetExistsCond
-        parallelConditional = parallelConditional + " AND " + targetExistsCond
-
+        
   return (serialConditional, parallelConditional)
 
 def getOptions( parentDirName, testFileName):

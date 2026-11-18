@@ -72,10 +72,11 @@ else()
 
     # Auto-detect Xyce-PyMi if not explicitly set
     if(NOT DEFINED Xyce_PYMI)
-      # Try to find Xyce-PyMi in the same directory as Xyce binary
+      # Look only in the same directory as the Xyce binary, since that is
+      # where the pymi test scripts look for it
       cmake_path(GET XYCE_BINARY PARENT_PATH XYCE_BINARY_DIR)
       find_program(XYCE_PYMI_BINARY NAMES Xyce-PyMi Xyce-PyMi.exe
-                   HINTS ${XYCE_BINARY_DIR} ENV XYCE_DIR ENV Xyce_DIR)
+                   HINTS ${XYCE_BINARY_DIR} NO_DEFAULT_PATH)
       if(NOT XYCE_PYMI_BINARY STREQUAL "XYCE_PYMI_BINARY-NOTFOUND")
         set(Xyce_PYMI TRUE CACHE BOOL "Xyce-PyMi binary found")
         message(STATUS "Xyce-PyMi found: ${XYCE_PYMI_BINARY}")
