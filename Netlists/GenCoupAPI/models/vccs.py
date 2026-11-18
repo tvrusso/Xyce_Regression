@@ -3,27 +3,27 @@ from BaseDevice import BaseDevice
 
 class Device(BaseDevice):
     
-    def processPythonParams(self, b_params, d_params, i_params, s_params):
+    def processPythonParams(self):
         # minimum implementation is to return an empty dictionary
         p_params = {}
         p_params['nodePos']   = 0
         p_params['nodeNeg']   = 1
         p_params['controlNodePos'] = 2
         p_params['controlNodeNeg']  = 3
-        self.pythonParamsMerge(b_params, d_params, i_params, s_params, p_params)
+        self.pythonParamsMerge(p_params)
     
-    def getArraySizes(self, b_params, d_params, i_params, s_params):
-        sizes_dict = super().getArraySizes(b_params, d_params, i_params, s_params)
+    def getArraySizes(self):
+        sizes_dict = super().getArraySizes()
         sizes_dict['B']=[0,]
         sizes_dict['Q']=[0,]
         sizes_dict['dQdX']=[0,0]
         return sizes_dict
     
-    def getJacStampSize(self, b_params, d_params, i_params, s_params):
+    def getJacStampSize(self):
         # minimum implementation is to return a size 0 numpy array of ints
     
-        nodePos   = i_params['nodePos']
-        nodeNeg   = i_params['nodeNeg']
+        nodePos   = self.i_params["nodePos"]
+        nodeNeg   = self.i_params["nodeNeg"]
     
         # There are four variables, the two external and two internal:
         row_sizes = np.zeros(shape=(4,),dtype='i4')
@@ -35,10 +35,10 @@ class Device(BaseDevice):
     
     def setJacStamp(self, jacStamp, b_params, d_params, i_params, s_params):
     
-        nodePos   = i_params['nodePos']
-        nodeNeg   = i_params['nodeNeg']
-        controlNodePos = i_params['controlNodePos']
-        controlNodeNeg = i_params['controlNodeNeg']
+        nodePos   = self.i_params["nodePos"]
+        nodeNeg   = self.i_params["nodeNeg"]
+        controlNodePos = self.i_params["controlNodePos"]
+        controlNodeNeg = self.i_params["controlNodeNeg"]
     
         jacStamp[nodePos][0] = controlNodePos;
         jacStamp[nodePos][1] = controlNodeNeg;
@@ -53,13 +53,13 @@ class Device(BaseDevice):
     
         # get nextSolutionVariables which is index 0 of solV
         solV = solV[0]
-        nodePos   = i_params['nodePos']
-        nodeNeg   = i_params['nodeNeg']
-        controlNodePos = i_params['controlNodePos']
-        controlNodeNeg = i_params['controlNodeNeg']
+        nodePos   = self.i_params["nodePos"]
+        nodeNeg   = self.i_params["nodeNeg"]
+        controlNodePos = self.i_params["controlNodePos"]
+        controlNodeNeg = self.i_params["controlNodeNeg"]
     
         Vd = solV[controlNodePos]-solV[controlNodeNeg]
-        transConductance_ = d_params['TRANSCONDUCTANCE']
+        transConductance_ = self.d_params["TRANSCONDUCTANCE"]
         current = transConductance_ * Vd
 
         F[nodePos] = current

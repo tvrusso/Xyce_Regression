@@ -14,3 +14,10 @@ diode_no_limiting_nogenext.cir
 diode_with_limiting_nogenext.cir
 python_diode_no_limiting.cir
 python_diode_with_limiting.cir
+python_diode_no_limiting_legacy.cir
+python_diode_with_limiting_legacy.cir
+python_rlc_series_vccs_legacy.cir
+python_gmls_diode_no_limiting_legacy.cir
+python_gmls_diode_with_limiting_legacy.cir
+python_gmls_rlc_series_vccs_legacy.cir
+python_tfdnn_rlc_series_vccs_legacy.cir
