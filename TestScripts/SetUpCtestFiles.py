@@ -903,7 +903,17 @@ def setConstraintsBasedOnTags( inputTags ):
     if aTag in tagToCacheDict:
       serialConditional = serialConditional + " AND " + tagToCacheDict[aTag]
       parallelConditional = parallelConditional + " AND " + tagToCacheDict[aTag]
-        
+    else:
+      # 'requirestestbinary:<TargetName>' gates the test on an optional CMake
+      # target existing (e.g. a supporting test-harness binary), via the
+      # $<TARGET_EXISTS:...> generator expression.  The plain 'requirestestbinary'
+      # tag (no target name) remains a label-only no-op for backwards compatibility.
+      targetMatch = re.match(r'^requirestestbinary:(\w+)$', aTag)
+      if targetMatch:
+        targetExistsCond = "$<TARGET_EXISTS:" + targetMatch.group(1) + ">"
+        serialConditional = serialConditional + " AND " + targetExistsCond
+        parallelConditional = parallelConditional + " AND " + targetExistsCond
+
   return (serialConditional, parallelConditional)
 
 def getOptions( parentDirName, testFileName):

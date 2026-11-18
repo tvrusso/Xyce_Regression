@@ -8,30 +8,30 @@ DEBUG=False
 
 class Device(BaseDevice):
 
-    def processPythonParams(self, b_params, d_params, i_params, s_params):
+    def processPythonParams(self):
         # minimum implementation is to return an empty dictionary
         p_params = {}
         p_params['TFModelFileName'] = os.path.dirname(os.path.abspath(__file__)) + "/" + "./DNN/diode_double_network_1N4148.h5"
-        self.pythonParamsMerge(b_params, d_params, i_params, s_params, p_params)
+        self.pythonParamsMerge(p_params)
 
-    def processNumInternalVars(self, b_params, d_params, i_params, s_params):
-        i_params["numInternalVars"]=0
-        return i_params["numInternalVars"]
+    def processNumInternalVars(self):
+        self.i_params["numInternalVars"]=0
+        return self.i_params["numInternalVars"]
     
-    def processNumStateVars(self, b_params, d_params, i_params, s_params):
-        i_params["numStateVars"]=1
-        return i_params["numStateVars"]
+    def processNumStateVars(self):
+        self.i_params["numStateVars"]=1
+        return self.i_params["numStateVars"]
     
-    def processNumStoreVars(self, b_params, d_params, i_params, s_params):
-        i_params["numStoreVars"]=1
-        return i_params["numStoreVars"] 
+    def processNumStoreVars(self):
+        self.i_params["numStoreVars"]=1
+        return self.i_params["numStoreVars"] 
     
-    def getArraySizes(self, b_params, d_params, i_params, s_params):
-        sizes_dict = super().getArraySizes(b_params, d_params, i_params, s_params)
+    def getArraySizes(self):
+        sizes_dict = super().getArraySizes()
         sizes_dict['B']=[0,]
         return sizes_dict
     
-    def getJacStampSize(self, b_params, d_params, i_params, s_params):
+    def getJacStampSize(self):
         # minimum implementation is to return a size 0 numpy array of ints
         # There are four variables, the two external and two internal:
         row_sizes = np.zeros(shape=(0,),dtype='i4')
@@ -76,15 +76,15 @@ class Device(BaseDevice):
         Vd_orig = Vd
         origFlag[0] = True
         
-        #tVcrit = d_params["tVcrit"]
+        #tVcrit = self.d_params["tVcrit"]
         ## Setup initial junction conditions if UIC enabled
         ##------------------------------------------------
         #if newtonIter == 0:
         #    if initJctFlag and voltageLimiterFlag:
-        #        if b_params["InitCondGiven"]:
-        #            Vd = d_params["InitCond"]
+        #        if self.b_params["InitCondGiven"]:
+        #            Vd = self.d_params["InitCond"]
         #            origFlag = False
-        #        elif b_params["off"]:
+        #        elif self.b_params["off"]:
         #            Vd = 0.0
         #            origFlag[0] = False
         #        else:
@@ -112,8 +112,8 @@ class Device(BaseDevice):
         #CONSTQ = 1.6021918e-19
         #CONSTboltz = 1.3806226e-23
         #CONSTKoverQ=CONSTboltz/CONSTQ
-        #Temp = d_params["Temp"]
-        #N = d_params["N"]
+        #Temp = self.d_params["Temp"]
+        #N = self.d_params["N"]
         #Vt = CONSTKoverQ * Temp
         #Vte = N * Vt
         #if voltageLimiterFlag:
@@ -156,7 +156,7 @@ class Device(BaseDevice):
         ### load the voltage limiter vector.
         ##Cd = 0
         ##Gd = dFdX[0][0]
-        ##if(b_params["voltageLimiterFlag"]):
+        ##if(self.b_params["voltageLimiterFlag"]):
         ##    np_dFdXdVp  = np.array( dFdXdVp, dtype=np.float64, copy=False)
         ##    np_dQdXdVp  = np.array( dQdXdVp, dtype=np.float64, copy=False)
         ##    dFdXdVpcontribs = np.zeros(shape=(numVars,),dtype=np.float64)
@@ -178,11 +178,11 @@ class Device(BaseDevice):
         ##        np_dFdXdVp[i] = dFdXdVpcontribs[i]
         ##        np_dQdXdVp[i] = dQdXdVpcontribs[i]
 
-        ##if b_params["voltageLimiterFlag"]:
+        ##if self.b_params["voltageLimiterFlag"]:
         ##    np_stoV[0][0] = Vd # [nextStoVectorRawPtr, li_stovd]
 
         return 1
 
     def initialize(self, deviceOptions, solverState, b_params, d_params, i_params, s_params):
         # setup Tensorflow DNN
-        self.tf_model = TFModel(s_params["TFModelFileName"])
+        self.tf_model = TFModel(self.s_params["TFModelFileName"])

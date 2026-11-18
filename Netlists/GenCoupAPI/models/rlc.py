@@ -3,11 +3,11 @@ from BaseDevice import BaseDevice
 
 class Device(BaseDevice):
 
-    def processNumInternalVars(self, b_params, d_params, i_params, s_params):
-        i_params["numInternalVars"] = 2
-        return i_params["numInternalVars"]
+    def processNumInternalVars(self):
+        self.i_params["numInternalVars"] = 2
+        return self.i_params["numInternalVars"]
     
-    def processPythonParams(self, b_params, d_params, i_params, s_params):
+    def processPythonParams(self):
         # minimum implementation is to return an empty dictionary
         p_params = {}
         p_params['node1']   = 0
@@ -15,22 +15,22 @@ class Device(BaseDevice):
         p_params['nodeInt'] = 2
         p_params['branch']  = 3
         p_params['testtwo']  = False
-        self.pythonParamsMerge(b_params, d_params, i_params, s_params, p_params)
+        self.pythonParamsMerge(p_params)
         # p_params are inserted into b_params, d_params, i_params, and s_params,
         # if they key is not already defined (if it is defined, it is from the Netlist)
     
-    def getArraySizes(self, b_params, d_params, i_params, s_params):
-        sizes_dict = super().getArraySizes(b_params, d_params, i_params, s_params)
+    def getArraySizes(self):
+        sizes_dict = super().getArraySizes()
         sizes_dict['B']=[0,]
         return sizes_dict
     
-    def getJacStampSize(self, b_params, d_params, i_params, s_params):
+    def getJacStampSize(self):
         # minimum implementation is to return a size 0 numpy array of ints
     
-        node1   = i_params['node1']
-        node2   = i_params['node2']
-        nodeInt = i_params['nodeInt']
-        branch  = i_params['branch']
+        node1   = self.i_params["node1"]
+        node2   = self.i_params["node2"]
+        nodeInt = self.i_params["nodeInt"]
+        branch  = self.i_params["branch"]
     
         # There are four variables, the two external and two internal:
         row_sizes = np.zeros(shape=(4,),dtype='i4')
@@ -44,10 +44,10 @@ class Device(BaseDevice):
     
     def setJacStamp(self, jacStamp, b_params, d_params, i_params, s_params):
     
-        node1   = i_params['node1']
-        node2   = i_params['node2']
-        nodeInt = i_params['nodeInt']
-        branch  = i_params['branch']
+        node1   = self.i_params["node1"]
+        node2   = self.i_params["node2"]
+        nodeInt = self.i_params["nodeInt"]
+        branch  = self.i_params["branch"]
     
         # The first variable is the positive external node.  The only
         # contribution to this is from the branch current, so we only
@@ -84,13 +84,13 @@ class Device(BaseDevice):
     
         # get nextSolutionVariables which is index 0 of solV
         solV = solV[0]
-        node1   = i_params['node1']
-        node2   = i_params['node2']
-        nodeInt = i_params['nodeInt']
-        branch  = i_params['branch']
-        R_  = d_params['R']
-        L_  = d_params['L']
-        C_  = d_params['C']
+        node1   = self.i_params["node1"]
+        node2   = self.i_params["node2"]
+        nodeInt = self.i_params["nodeInt"]
+        branch  = self.i_params["branch"]
+        R_  = self.d_params["R"]
+        L_  = self.d_params["L"]
+        C_  = self.d_params["C"]
     
         # solV, F, Q, and B are memory views
         # cast them to numpy arrays without copying data

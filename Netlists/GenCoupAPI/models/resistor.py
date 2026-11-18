@@ -3,14 +3,14 @@ from BaseDevice import BaseDevice
 
 class Device(BaseDevice):
     
-    def getArraySizes(self, b_params, d_params, i_params, s_params):
-        sizes_dict = super().getArraySizes(b_params, d_params, i_params, s_params)
+    def getArraySizes(self):
+        sizes_dict = super().getArraySizes()
         sizes_dict['B']=[0,]
         sizes_dict['Q']=[0,]
         sizes_dict['dQdX']=[0,0]
         return sizes_dict
     
-    def getJacStampSize(self, b_params, d_params, i_params, s_params):
+    def getJacStampSize(self):
         # minimum implementation is to return a size 0 numpy array of ints
         return np.zeros(shape=(0,),dtype='i4')
     
@@ -41,7 +41,7 @@ class Device(BaseDevice):
         #print(dQdX)
     
     
-        R = d_params['R']
+        R = self.d_params["R"]
         G=1.0/R;
     
     
