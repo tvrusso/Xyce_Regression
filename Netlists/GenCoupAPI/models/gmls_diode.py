@@ -1,45 +1,39 @@
 import numpy as np
-from KokkosDevice import KokkosDevice
+from BaseDevice import BaseDevice
 from GMLS import GMLS
 import DeviceSupport
 
 DEBUG=False
 
-class Device(KokkosDevice):
+class Device(BaseDevice):
 
-    def __del__(self):
-        # destroys all Kokkos objects
-        del self.gmls
-        # potentially finalizes Kokkos
-        super().__del__()
-
-    def updateTemperature(self, b_params, d_params, i_params, s_params):
+    def updateTemperature(self):
         # model updates 
         # limit grading coeff
-        if( d_params["M"] > 0.9 ): d_params["M"] = 0.9
+        if( self.d_params["M"] > 0.9 ): self.d_params["M"] = 0.9
 
         # limit activation energy
-        if( d_params["EG"] < 0.1 ): d_params["EG"] = 0.1
+        if( self.d_params["EG"] < 0.1 ): self.d_params["EG"] = 0.1
 
         # limit depl cap coeff
-        if( d_params["FC"] > 0.95 ): d_params["FC"] = 0.95
+        if( self.d_params["FC"] > 0.95 ): self.d_params["FC"] = 0.95
 
-        if( d_params["RS"]==0.0 ):
-            d_params["COND"] = 0.0
+        if( self.d_params["RS"]==0.0 ):
+            self.d_params["COND"] = 0.0
         else:
-            d_params["COND"] = 1.0/d_params["RS"];
+            self.d_params["COND"] = 1.0/self.d_params["RS"];
 
-        xfc = np.log(1.0-d_params["FC"]);
-        F2 = np.exp((1.0+d_params["M"])*xfc);
-        F3 = 1.0-d_params["FC"]*(1.0+d_params["M"]);
+        xfc = np.log(1.0-self.d_params["FC"]);
+        F2 = np.exp((1.0+self.d_params["M"])*xfc);
+        F3 = 1.0-self.d_params["FC"]*(1.0+self.d_params["M"]);
 
         #instance updates
         #if (!given("LAMBERTW"))
         #  lambertWFlag = getDeviceOptions().lambertWFlag;
         #if (!given("TEMP"))
         #  Temp = getDeviceOptions().temp.getImmutableValue<double>();
-        if ( (d_params["RS"] == 0.0) and (i_params["lambertWFlag"] == 1) ):
-          d_params["RS"] =1.0e-12;
+        if ( (self.d_params["RS"] == 0.0) and (self.i_params["lambertWFlag"] == 1) ):
+          self.d_params["RS"] =1.0e-12;
 
         #update temp
         CONSTQ = 1.6021918e-19
@@ -55,12 +49,12 @@ class Device(KokkosDevice):
 
         Temp = CONSTREFTEMP
 
-        vtnom = CONSTKoverQ * d_params["TNOM"]
+        vtnom = CONSTKoverQ * self.d_params["TNOM"]
 
-        xfc = np.log( 1.0 - d_params["FC"] );
+        xfc = np.log( 1.0 - self.d_params["FC"] );
 
         #if( temp != -999.0 ) Temp = temp;
-        TNOM = d_params["TNOM"]
+        TNOM = self.d_params["TNOM"]
 
         vt = CONSTKoverQ * Temp;
         fact2 = Temp / CONSTREFTEMP;
@@ -68,44 +62,44 @@ class Device(KokkosDevice):
         arg = -egfet/(2.0*CONSTboltz*Temp) + \
                      CONSTEg300/(CONSTboltz*(CONSTREFTEMP+CONSTREFTEMP));
         pbfact = -2.0*vt*(1.5*np.log(fact2)+CONSTQ*arg);
-        egfet1 = CONSTEg0 - (CONSTalphaEg*d_params["TNOM"]*d_params["TNOM"])/ \
-                        (d_params["TNOM"]+CONSTbetaEg);
-        arg1 = -egfet1/(2.0*CONSTboltz*d_params["TNOM"]) + \
+        egfet1 = CONSTEg0 - (CONSTalphaEg*self.d_params["TNOM"]*self.d_params["TNOM"])/ \
+                        (self.d_params["TNOM"]+CONSTbetaEg);
+        arg1 = -egfet1/(2.0*CONSTboltz*self.d_params["TNOM"]) + \
               CONSTEg300/(2.0*CONSTboltz*CONSTREFTEMP);
-        fact1 = d_params["TNOM"]/CONSTREFTEMP;
+        fact1 = self.d_params["TNOM"]/CONSTREFTEMP;
         pbfact1 = -2.0*vtnom*(1.5*np.log(fact1)+CONSTQ*arg1);
 
-        pbo = (d_params["VJ"]-pbfact1)/fact1;
-        gmaold = (d_params["VJ"]-pbo)/pbo;
+        pbo = (self.d_params["VJ"]-pbfact1)/fact1;
+        gmaold = (self.d_params["VJ"]-pbo)/pbo;
 
-        tJctCap = d_params["CJO"]/ \
-                  (1.0+d_params["M"]*(4.0e-4*(d_params["TNOM"]-CONSTREFTEMP) -gmaold));
+        tJctCap = self.d_params["CJO"]/ \
+                  (1.0+self.d_params["M"]*(4.0e-4*(self.d_params["TNOM"]-CONSTREFTEMP) -gmaold));
 
         tJctPot = pbfact+fact2*pbo;
         gmanew = (tJctPot-pbo)/pbo;
 
-        tJctCap *= 1.0 + d_params["M"]*(4.0e-4*(Temp-CONSTREFTEMP)-gmanew);
+        tJctCap *= 1.0 + self.d_params["M"]*(4.0e-4*(Temp-CONSTREFTEMP)-gmanew);
 
-        tSatCur = d_params["IS"]*np.exp(((Temp/d_params["TNOM"])-1.0)* \
-                                d_params["EG"]/(d_params["N"]*vt)+ \
-                                d_params["XTI"]/d_params["N"]*np.log(Temp/d_params["TNOM"]));
+        tSatCur = self.d_params["IS"]*np.exp(((Temp/self.d_params["TNOM"])-1.0)* \
+                                self.d_params["EG"]/(self.d_params["N"]*vt)+ \
+                                self.d_params["XTI"]/self.d_params["N"]*np.log(Temp/self.d_params["TNOM"]));
 
-        tF1 = tJctPot*(1.0-np.exp((1.0-d_params["M"])*xfc))/(1.0-d_params["M"]);
+        tF1 = tJctPot*(1.0-np.exp((1.0-self.d_params["M"])*xfc))/(1.0-self.d_params["M"]);
 
-        tDepCap = d_params["FC"]*tJctPot;
+        tDepCap = self.d_params["FC"]*tJctPot;
 
-        vte = d_params["N"]*vt;
+        vte = self.d_params["N"]*vt;
         tVcrit = vte*np.log(vte/(CONSTroot2*tSatCur));
 
-        tRS   = d_params["RS"];
-        tCOND = d_params["COND"];
+        tRS   = self.d_params["RS"];
+        tCOND = self.d_params["COND"];
         #if (model_.IRFGiven)
         #{
         #  tIRF  = model_.IRF*pow(fact2,1.6);
         #}
         #else
         #{
-        tIRF = d_params["IRF"];
+        tIRF = self.d_params["IRF"];
         #}
         #int level = model_.getLevel();
         #if(level == 2)   // this section is PSPICE compatible
@@ -132,7 +126,7 @@ class Device(KokkosDevice):
         #}
         #else
         #{
-        tempBV=d_params["BV"];
+        tempBV=self.d_params["BV"];
         #}
 
         #if( model_.BVGiven)
@@ -179,7 +173,7 @@ class Device(KokkosDevice):
         #      tBrkdwnV=xbv;
         #    }
         #}
-        DEBUG and print(" IS = ", d_params["IS"])
+        DEBUG and print(" IS = ", self.d_params["IS"])
         DEBUG and print(" vtnom   = ", vtnom)
         DEBUG and print(" xfc     = ", xfc)
         DEBUG and print(" TNOM    = ", TNOM)
@@ -206,19 +200,19 @@ class Device(KokkosDevice):
         DEBUG and print(" tRS     = ", tRS)
         DEBUG and print(" tCOND   = ", tCOND)
         DEBUG and print(" tIRF    = ", tIRF)
-        DEBUG and print(" tBrkdwnV= ", d_params["tBrkdwnV"])
-        d_params["Temp"] =  Temp
-        d_params["tJctCap"]= tJctCap
-        d_params["tJctPot"]= tJctPot
-        d_params["tDepCap"]= tDepCap
-        d_params["tF1"]=     tF1
-        #d_params["tSatCur"]= tSatCur
-        d_params["tVcrit"]=  tVcrit
-        d_params["tRS"]=     tRS
-        d_params["tCOND"]=   tCOND
-        d_params["tIRF"]=   tIRF
+        DEBUG and print(" tBrkdwnV= ", self.d_params["tBrkdwnV"])
+        self.d_params["Temp"] =  Temp
+        self.d_params["tJctCap"]= tJctCap
+        self.d_params["tJctPot"]= tJctPot
+        self.d_params["tDepCap"]= tDepCap
+        self.d_params["tF1"]=     tF1
+        #self.d_params["tSatCur"]= tSatCur
+        self.d_params["tVcrit"]=  tVcrit
+        self.d_params["tRS"]=     tRS
+        self.d_params["tCOND"]=   tCOND
+        self.d_params["tIRF"]=   tIRF
 
-    def processPythonParams(self, b_params, d_params, i_params, s_params):
+    def processPythonParams(self):
         # minimum implementation is to return an empty dictionary
         p_params = {}
         # instance params
@@ -302,36 +296,36 @@ class Device(KokkosDevice):
     
         # moves parameters from p_params -> (b_params, d_params, i_params, s_params)
         # if they are not already defined there
-        self.pythonParamsMerge(b_params, d_params, i_params, s_params, p_params)
-        self.updateTemperature(b_params, d_params, i_params, s_params)
+        self.pythonParamsMerge(p_params)
+        self.updateTemperature()
 
-    def processNumInternalVars(self, b_params, d_params, i_params, s_params):
-        if d_params["RS"]==0.0 or i_params["lambertWFlag"]==1:
-            i_params["numInternalVars"]=0
+    def processNumInternalVars(self):
+        if self.d_params["RS"]==0.0 or self.i_params["lambertWFlag"]==1:
+            self.i_params["numInternalVars"]=0
         else:
-            i_params["numInternalVars"]=1
-        return i_params["numInternalVars"]
+            self.i_params["numInternalVars"]=1
+        return self.i_params["numInternalVars"]
     
-    def processNumStateVars(self, b_params, d_params, i_params, s_params):
-        if d_params["CJO"]==0.0:
-            i_params["numStateVars"]=1
+    def processNumStateVars(self):
+        if self.d_params["CJO"]==0.0:
+            self.i_params["numStateVars"]=1
         else:
-            i_params["numStateVars"]=0
-        return i_params["numStateVars"]
+            self.i_params["numStateVars"]=0
+        return self.i_params["numStateVars"]
     
-    def processNumStoreVars(self, b_params, d_params, i_params, s_params):
-        i_params["numStoreVars"]=1
-        return i_params["numStoreVars"] 
+    def processNumStoreVars(self):
+        self.i_params["numStoreVars"]=1
+        return self.i_params["numStoreVars"] 
 
     #def processNumBranchDataVarsIfAllocated(self, b_params, d_params, i_params, s_params):
     #    # we just return number of external variables
     
-    def getArraySizes(self, b_params, d_params, i_params, s_params):
-        sizes_dict = super().getArraySizes(b_params, d_params, i_params, s_params)
+    def getArraySizes(self):
+        sizes_dict = super().getArraySizes()
         sizes_dict['B']=[0,]
         return sizes_dict
     
-    def getJacStampSize(self, b_params, d_params, i_params, s_params):
+    def getJacStampSize(self):
         # minimum implementation is to return a size 0 numpy array of ints
         # There are four variables, the two external and two internal:
         row_sizes = np.zeros(shape=(0,),dtype='i4')
@@ -392,15 +386,15 @@ class Device(KokkosDevice):
         Vd_orig = Vd
         origFlag[0] = True
         
-        tVcrit = d_params["tVcrit"]
+        tVcrit = self.d_params["tVcrit"]
         # Setup initial junction conditions if UIC enabled
         #------------------------------------------------
         if solverState.newtonIter == 0:
             if solverState.initJctFlag_ and deviceOptions.voltageLimiterFlag:
-                if b_params["InitCondGiven"]:
-                    Vd = d_params["InitCond"]
+                if self.b_params["InitCondGiven"]:
+                    Vd = self.d_params["InitCond"]
                     origFlag = False
-                elif b_params["off"]:
+                elif self.b_params["off"]:
                     Vd = 0.0
                     origFlag[0] = False
                 else:
@@ -428,8 +422,8 @@ class Device(KokkosDevice):
         CONSTQ = 1.6021918e-19
         CONSTboltz = 1.3806226e-23
         CONSTKoverQ=CONSTboltz/CONSTQ
-        Temp = d_params["Temp"]
-        N = d_params["N"]
+        Temp = self.d_params["Temp"]
+        N = self.d_params["N"]
         Vt = CONSTKoverQ * Temp
         Vte = N * Vt
         if deviceOptions.voltageLimiterFlag:
@@ -534,18 +528,18 @@ class Device(KokkosDevice):
         dFdXcontribs = np.zeros(shape=(numVoltages,numVars,numVars),dtype=np.float64)
 
         #def normal_exponential(Vd,tIRF,Isat,Vte,CONSTe,gmin,tBrkdwnV):
-        gmin = d_params["gmin"]
+        gmin = self.d_params["gmin"]
         CONSTMAX_EXP_ARG=100.0
         CONSTQ = 1.6021918e-19
         CONSTboltz = 1.3806226e-23
         CONSTKoverQ=CONSTboltz/CONSTQ
         CONSTe = np.exp(1.0)
 
-        Temp = d_params["Temp"]
-        N = d_params["N"]
+        Temp = self.d_params["Temp"]
+        N = self.d_params["N"]
     
         # Adjustment for linear portion of reverse current
-        #Vd = d_params["Vd"]
+        #Vd = self.d_params["Vd"]
 
         # rather than use indepVars[:,0] ("Vpp") and indepVars[:,1] ("Vn"), we store ("Vd") in indepVars[:,0] and
         # know that Vn is always 0
@@ -558,22 +552,22 @@ class Device(KokkosDevice):
         Vd = Vpp - Vn
 
 
-        Gspr = d_params["tCOND"] * d_params["Area"];
+        Gspr = self.d_params["tCOND"] * self.d_params["Area"];
 
         Vt = CONSTKoverQ * Temp
         DEBUG and print("Vt: ", Vt)
         Vte = N * Vt
-        tIRF = d_params["tIRF"]
-        tBrkdwnV = d_params["tBrkdwnV"]
+        tIRF = self.d_params["tIRF"]
+        tBrkdwnV = self.d_params["tBrkdwnV"]
 
     
         #IRfactor = 1 if (Vd >= -3.0 * Vte) else tIRF
         IRfactor = np.where(Vd >= -3.0 * Vte, 1.0, tIRF)
-        tSatCur = d_params["IS"]*np.exp(((Temp/d_params["TNOM"])-1.0)*
-                                d_params["EG"]/(d_params["N"]*Vt)+
-                                d_params["XTI"]/d_params["N"]*np.log(Temp/d_params["TNOM"]));
+        tSatCur = self.d_params["IS"]*np.exp(((Temp/self.d_params["TNOM"])-1.0)*
+                                self.d_params["EG"]/(self.d_params["N"]*Vt)+
+                                self.d_params["XTI"]/self.d_params["N"]*np.log(Temp/self.d_params["TNOM"]));
     
-        Isat  = tSatCur * d_params["Area"]
+        Isat  = tSatCur * self.d_params["Area"]
 
         Isat *= IRfactor;
         DEBUG and print("Isat: ", Isat[0])
