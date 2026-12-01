@@ -157,3 +157,38 @@
    fun:_ZN4Xyce9Nonlinear9N_NLS_NOX9Interface14stdNewtonSolveEPNS1_12ParameterSetE
 }
 
+#Supress errors from std::isnan() and std::isinf() in epetra
+{
+   IsInfIsNanEpetra
+   Memcheck:Cond
+   fun:_ZNK18Epetra_MultiVector5Norm2EPd
+   fun:_ZNK4Xyce6Linear12EpetraVector6lpNormEiPd
+   fun:_ZN4Xyce9Nonlinear12DampedNewton4rhs_Ev
+   fun:_ZN4Xyce9Nonlinear12DampedNewton11fullNewton_Ev
+   fun:_ZN4Xyce9Nonlinear12DampedNewton18computeStepLength_Ev
+   fun:_ZN4Xyce9Nonlinear12DampedNewton5solveEPNS0_15NonLinearSolverE
+   fun:_ZN4Xyce9Nonlinear7Manager5solveEv
+   fun:_ZN4Xyce8Analysis9Transient22takeAnIntegrationStep_Ev
+   fun:_ZN4Xyce8Analysis9Transient13doLoopProcessEv
+   fun:_ZN4Xyce8Analysis9Transient5doRunEv
+   fun:_ZN4Xyce8Analysis12AnalysisBase3runEv
+   fun:_ZN4Xyce8Analysis15AnalysisManager3runEv
+}
+
+#Supress errors from std::isnan() and std::isinf() in damped newton 
+{
+   IsInfIsNanDampedNewton
+   Memcheck:Cond
+   fun:_ZN4Xyce9Nonlinear12DampedNewton4rhs_Ev
+   fun:_ZN4Xyce9Nonlinear12DampedNewton11fullNewton_Ev
+   fun:_ZN4Xyce9Nonlinear12DampedNewton18computeStepLength_Ev
+   fun:_ZN4Xyce9Nonlinear12DampedNewton5solveEPNS0_15NonLinearSolverE
+   fun:_ZN4Xyce9Nonlinear7Manager5solveEv
+   fun:_ZN4Xyce8Analysis9Transient22takeAnIntegrationStep_Ev
+   fun:_ZN4Xyce8Analysis9Transient13doLoopProcessEv
+   fun:_ZN4Xyce8Analysis9Transient5doRunEv
+   fun:_ZN4Xyce8Analysis12AnalysisBase3runEv
+   fun:_ZN4Xyce8Analysis15AnalysisManager3runEv
+   fun:_ZN4Xyce7Circuit9Simulator11runSolvers_Ev
+   fun:_ZN4Xyce7Circuit9Simulator13runSimulationEv
+}
