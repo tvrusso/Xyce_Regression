@@ -180,7 +180,7 @@ def SetUpCtestFiles():
         # make top level CMakeLists.txt file
         #topLevelCmakeFile = open( os.path.join(XyceRegressionDirectory, 'CMakeLists.txt'), 'w')
         outputBuf.write('cmake_minimum_required(VERSION 3.22 FATAL_ERROR)\n')
-        outputBuf.write('project(XyceRegression VERSION 7.11.0 LANGUAGES NONE)\n')
+        outputBuf.write('project(XyceRegression VERSION 7.12.0 LANGUAGES NONE)\n')
         outputBuf.write('message(DEBUG "[DBG]: CMAKE_CURRENT_SOURCE_DIR: ${CMAKE_CURRENT_SOURCE_DIR}")\n')
         outputBuf.write('set(XYCE_VERIFY "${CMAKE_CURRENT_SOURCE_DIR}/TestScripts/xyce_verify.pl")\n')
         outputBuf.write('message(DEBUG "[DBG]: XYCE_VERIFY: ${XYCE_VERIFY}")\n')
@@ -651,8 +651,9 @@ def SetUpCtestFiles():
               
               # this attaches the *.cir.err file to the dashboard results when a test fails, otherwise
               # you can't find out why the script-driven test fails without logging in to look at this file.
+              # Nothing is attached if the test is DISABLED (see attachedFileExpr).
               if actualFileName.endswith('.cir'):
-                outputBuf.write('  set_property(TEST ${TestNamePrefix}%s PROPERTY ATTACHED_FILES_ON_FAIL ${CMAKE_CURRENT_BINARY_DIR}/%s.err )\n' % (testName, actualFileName))
+                outputBuf.write('  set_property(TEST ${TestNamePrefix}%s PROPERTY ATTACHED_FILES_ON_FAIL %s )\n' % (testName, attachedFileExpr(testtags, testTarget, '${CMAKE_CURRENT_BINARY_DIR}/%s.err' % actualFileName)))
 
               # write test tags as label for this test
               if( len(testtags) > 0 ):
@@ -684,8 +685,9 @@ def SetUpCtestFiles():
 
               # this attaches the *.cir.err file to the dashboard results when a test fails, otherwise
               # you can't find out why the script-driven test fails without logging in to look at this file.
+              # Nothing is attached if the test is DISABLED (see attachedFileExpr).
               if actualFileName.endswith('.cir'):
-                outputBuf.write('  set_property(TEST ${TestNamePrefix}%s PROPERTY ATTACHED_FILES_ON_FAIL ${CMAKE_CURRENT_BINARY_DIR}/%s.err )\n' % (testName, actualFileName))
+                outputBuf.write('  set_property(TEST ${TestNamePrefix}%s PROPERTY ATTACHED_FILES_ON_FAIL %s )\n' % (testName, attachedFileExpr(testtags, testTarget, '${CMAKE_CURRENT_BINARY_DIR}/%s.err' % actualFileName)))
 
               # write test tags as label for this test
               if( len(testtags) > 0 ):
@@ -896,6 +898,18 @@ def getTags( parentDirName, testFileName):
       elif (len(newTags) > 0) and (newTags[0] != '#'):
         testtags = testtags + ";" + newTags
   return testtags
+
+def attachedFileExpr( testtags, testTarget, fileName ):
+  # Returns the value for the ATTACHED_FILES_ON_FAIL property.  If the test can be
+  # DISABLED, the file is wrapped in a generator expression using the same condition
+  # as DISABLED, so nothing is attached when the test is disabled.  When both the
+  # required:pymi and test target DISABLED settings are written, the test target one
+  # is written last and is the one in effect, so it takes precedence here too.
+  if (testTarget != None):
+    return '$<$<TARGET_EXISTS:%s>:%s>' % (testTarget, fileName)
+  if (testtags.find('required:pymi') >= 0):
+    return '$<$<BOOL:${Xyce_PYMI}>:%s>' % (fileName)
+  return fileName
 
 def getTestTarget( testName ):
   # "requirestestbinary" tests run a supporting program built in Xyce/src/test
